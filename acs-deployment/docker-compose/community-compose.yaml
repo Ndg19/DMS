@@ -74,9 +74,8 @@ services:
       activemq:
         condition: service_healthy
   share:
-    build: ./docker-share          # Build your custom Share image from docker-share/Dockerfile
+    build: ../docker-share
     container_name: share
-    image: docker.io/alfresco/alfresco-share:25.3.0
     mem_limit: 1g
     environment:
       CSRF_FILTER_ORIGIN: http://localhost:8080
