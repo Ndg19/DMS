@@ -74,6 +74,8 @@ services:
       activemq:
         condition: service_healthy
   share:
+    build: ./docker-share          # Build your custom Share image from docker-share/Dockerfile
+    container_name: share
     image: docker.io/alfresco/alfresco-share:25.3.0
     mem_limit: 1g
     environment:
@@ -88,9 +90,6 @@ services:
         -Dalfresco.port=8080
         -Dalfresco.context=alfresco
         -Dalfresco.protocol=http
-      volumes:
-        - ./branding/themes:/usr/local/tomcat/webapps/share/themes
-        - ./branding/favicon.ico:/usr/local/tomcat/webapps/share/favicon.ico
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/share"]
       interval: 20s
