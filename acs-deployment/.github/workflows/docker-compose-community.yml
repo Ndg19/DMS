@@ -1,0 +1,31 @@
+---
+name: Docker Compose (Community)
+
+on:
+  pull_request:
+    branches:
+      - master
+      - release/**
+      - next/**
+    paths:
+      - docker-compose/community-compose.yaml
+      - docker-compose/commons/**
+      - test/postman/docker-compose/**
+      - .github/workflows/docker-compose-community.yml
+  push:
+    branches:
+      - master
+      - release/**
+
+jobs:
+  compose_community:
+    name: Docker Compose community
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd  # v5.0.1
+      - uses: >-
+          Alfresco/alfresco-build-tools/.github/actions/dbp-charts/verify-compose@v9.5.0
+        with:
+          compose_file_path: docker-compose/community-compose.yaml
+          postman_path: test/postman/docker-compose
+          postman_json: acs-test-docker-compose-collection.json
