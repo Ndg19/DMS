@@ -5,6 +5,9 @@ COPY branding/favicon.ico /usr/local/tomcat/webapps/share/favicon.ico
 
 
 COPY branding/app-logo.png /usr/local/tomcat/webapps/share/WEB-INF/classes/alfresco/share/footer/alfresco-logo.svg
+# Copy the app logo directly into all theme images folders
+# (replace all existing app-logo.png files)
+COPY branding/app-logo.png /usr/local/tomcat/webapps/share/themes/*/images/app-logo.png
 
 
 COPY branding/messages/login.properties /usr/local/tomcat/webapps/share/WEB-INF/classes/alfresco/messages/
