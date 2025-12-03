@@ -1,5 +1,34 @@
 FROM alfresco/alfresco-share:25.3.0
 
-# Copy themes and favicon into the container
 COPY branding/themes/ /usr/local/tomcat/webapps/share/themes/
 COPY branding/favicon.ico /usr/local/tomcat/webapps/share/favicon.ico
+
+
+COPY branding/app-logo.png /usr/local/tomcat/webapps/share/WEB-INF/classes/alfresco/share/footer/alfresco-logo.svg
+
+
+COPY branding/messages/login.properties /usr/local/tomcat/webapps/share/WEB-INF/classes/alfresco/messages/
+COPY branding/messages/slingshot.properties /usr/local/tomcat/webapps/share/WEB-INF/classes/alfresco/messages/
+COPY branding/messages/slingshot_en.properties /usr/local/tomcat/webapps/share/WEB-INF/classes/alfresco/messages/
+
+# footer
+COPY branding/messages/share-footer.properties /usr/local/tomcat/webapps/share/WEB-INF/classes/alfresco/messages/
+COPY branding/messages/share-footer_en.properties /usr/local/tomcat/webapps/share/WEB-INF/classes/alfresco/messages/
+
+
+COPY branding/loginbg.png /usr/local/tomcat/webapps/share/templates/login/images/loginbg.png
+COPY branding/login.css /usr/local/tomcat/webapps/share/components/guest/login.css
+
+# COPY branding/login.css /usr/local/tomcat/webapps/share/components/guest/login.css
+
+# Footer Image 
+COPY branding/Mesob-short-png.svg /usr/local/tomcat/webapps/share/components/images/alfresco-logo.svg
+
+# Footer Text
+COPY branding/footer.get.html.ftl /usr/local/tomcat/webapps/share/WEB-INF/classes/alfresco/site-webscripts/org/alfresco/components/footer/footer.get.html.ftl
+
+# Copy the custom Share configuration into the container
+COPY branding/share-config-custom.xml /usr/local/tomcat/shared/classes/alfresco/web-extension/share-config-custom.xml
+
+RUN rm -rf /usr/local/tomcat/work/*
+
