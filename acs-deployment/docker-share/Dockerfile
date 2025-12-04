@@ -34,4 +34,3 @@ COPY branding/footer.get.html.ftl /usr/local/tomcat/webapps/share/WEB-INF/classe
 COPY branding/share-config-custom.xml /usr/local/tomcat/shared/classes/alfresco/web-extension/share-config-custom.xml
 
 RUN rm -rf /usr/local/tomcat/work/*
-
