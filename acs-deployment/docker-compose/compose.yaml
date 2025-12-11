@@ -198,7 +198,7 @@ services:
       start_period: 30s
   kibana:
     image: kibana:7.17.26
-    memory: 1g
+    mem_limit: 1g 
     environment:
       - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
     ports:
