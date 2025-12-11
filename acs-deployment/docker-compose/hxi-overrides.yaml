@@ -1,6 +1,7 @@
 services:
   alfresco:
     image: localhost/alfresco/alfresco-content-repository:latest
+    restart: unless-stopped
     environment:
       JAVA_OPTS: >-
         -Ddb.driver=org.postgresql.Driver

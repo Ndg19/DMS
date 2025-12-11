@@ -11,6 +11,7 @@ services:
   alfresco:
     image: docker.io/alfresco/alfresco-content-repository-community:25.3.0
     mem_limit: 1900m
+    restart: unless-stopped 
     environment:
       JAVA_TOOL_OPTIONS: >-
         -Dencryption.keystore.type=JCEKS

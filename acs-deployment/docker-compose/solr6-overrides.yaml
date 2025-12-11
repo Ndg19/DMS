@@ -2,6 +2,7 @@
 # https://github.com/Alfresco/acs-deployment/tree/master/docs/docker-compose#choosing-a-search-engine
 services:
   alfresco:
+  restart: unless-stopped
     environment:
       JAVA_OPTS: >-
         -Ddb.driver=org.postgresql.Driver
