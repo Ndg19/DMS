@@ -31,6 +31,15 @@ COPY branding/Mesob-short-png.svg /usr/local/tomcat/webapps/share/components/ima
 COPY branding/footer.get.html.ftl /usr/local/tomcat/webapps/share/WEB-INF/classes/alfresco/site-webscripts/org/alfresco/components/footer/footer.get.html.ftl
 
 # Copy the custom Share configuration into the container
-COPY branding/share-config-custom.xml /usr/local/tomcat/shared/classes/alfresco/web-extension/share-config-custom.xml
+COPY branding/share-config-custom.xml.template /usr/local/tomcat/shared/classes/alfresco/web-extension/share-config-custom.xml.template
+# Install envsubst (Alfresco Share 25.3.0 is Rocky Linux-based)
+USER root
+RUN yum install -y gettext
 
+# Copy entrypoint
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["catalina.sh", "run"]
 RUN rm -rf /usr/local/tomcat/work/*
