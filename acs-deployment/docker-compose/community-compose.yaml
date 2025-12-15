@@ -59,6 +59,7 @@ services:
   transform-core-aio:
     image: alfresco/alfresco-transform-core-aio:5.2.4
     mem_limit: 1536m
+    restart: unless-stopped
     environment:
       JAVA_OPTS: >-
         -XX:MinRAMPercentage=50
@@ -78,6 +79,7 @@ services:
     build: ../docker-share
     container_name: share
     mem_limit: 1g
+    restart: unless-stopped
     environment:
       CSRF_FILTER_ORIGIN: http://localhost:8080
       CSRF_FILTER_REFERER: http://localhost:8080/share/.*
@@ -105,6 +107,7 @@ services:
   postgres:
     image: postgres:16.5
     mem_limit: 512m
+    restart: unless-stopped
     environment:
       - POSTGRES_PASSWORD=alfresco
       - POSTGRES_USER=alfresco
@@ -121,6 +124,7 @@ services:
   solr6:
     image: docker.io/alfresco/alfresco-search-services:2.0.17
     mem_limit: 2g
+    restart: unless-stopped
     environment:
       # Solr needs to know how to register itself with Alfresco
       SOLR_ALFRESCO_HOST: "alfresco"
@@ -140,6 +144,7 @@ services:
   activemq:
     image: alfresco/alfresco-activemq:5.18-jre17-rockylinux8
     mem_limit: 1g
+    restart: unless-stopped
     ports:
       - "8161:8161" # Web Console
       - "5672:5672" # AMQP
@@ -154,6 +159,7 @@ services:
   content-app:
     image: alfresco/alfresco-content-app:7.2.0
     mem_limit: 128m
+    restart: unless-stopped
     environment:
       APP_BASE_SHARE_URL: "http://localhost:8080/aca/#/preview/s"
     healthcheck:
@@ -168,6 +174,7 @@ services:
   control-center:
     image: quay.io/alfresco/alfresco-control-center:10.2.0
     mem_limit: 128m
+    restart: unless-stopped
     environment:
       APP_CONFIG_PROVIDER: "ECM"
       APP_CONFIG_AUTH_TYPE: "BASIC"
@@ -182,6 +189,7 @@ services:
       file: commons/base.yaml
       service: control-center
   proxy:
+    restart: unless-stopped
     extends:
       file: commons/base.yaml
       service: proxy
