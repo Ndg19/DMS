@@ -9,7 +9,8 @@
 #
 services:
   alfresco:
-    image: docker.io/alfresco/alfresco-content-repository-community:25.3.0
+    build: ../docker-alfresco
+    container_name: alfresco  
     mem_limit: 1900m
     restart: unless-stopped 
     environment:
