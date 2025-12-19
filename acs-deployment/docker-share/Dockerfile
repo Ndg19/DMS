@@ -8,6 +8,22 @@ COPY branding/app-logo.png /usr/local/tomcat/webapps/share/WEB-INF/classes/alfre
 # Copy the app logo directly into all theme images folders
 # (replace all existing app-logo.png files)
 COPY branding/app-logo.png /usr/local/tomcat/webapps/share/themes/*/images/app-logo.png
+# The login page logo
+COPY branding/themes/hcBlack/images/Mesob.svg /usr/local/tomcat/webapps/share/themes/default/images/alfresco.svg
+COPY branding/themes/hcBlack/images/Mesob.svg /usr/local/tomcat/webapps/share/themes/lightTheme/images/alfresco.svg
+COPY branding/themes/hcBlack/images/Mesob.svg /usr/local/tomcat/webapps/share/themes/greyTheme/images/alfresco.svg
+COPY branding/themes/hcBlack/images/Mesob.svg /usr/local/tomcat/webapps/share/themes/greenTheme/images/alfresco.svg
+COPY branding/themes/hcBlack/images/Mesob.svg /usr/local/tomcat/webapps/share/themes/yellowTheme/images/alfresco.svg
+COPY branding/themes/hcBlack/images/Mesob.svg /usr/local/tomcat/webapps/share/themes/gdocs/images/alfresco.svg
+COPY branding/themes/hcBlack/images/Mesob.svg /usr/local/tomcat/webapps/share/themes/hcBlack/images/alfresco.svg
+# Replace app-logo-48.png in all themes
+COPY branding/themes/app-logo-48.png /usr/local/tomcat/webapps/share/themes/default/images/app-logo.png
+COPY branding/themes/app-logo-48.png /usr/local/tomcat/webapps/share/themes/gdocs/images/app-logo.png
+COPY branding/themes/app-logo-48.png /usr/local/tomcat/webapps/share/themes/greenTheme/images/app-logo.png
+COPY branding/themes/app-logo-48.png /usr/local/tomcat/webapps/share/themes/greyTheme/images/app-logo.png
+COPY branding/themes/app-logo-48.png /usr/local/tomcat/webapps/share/themes/hcBlack/images/app-logo.png
+COPY branding/themes/app-logo-48.png /usr/local/tomcat/webapps/share/themes/lightTheme/images/app-logo.png
+COPY branding/themes/app-logo-48.png /usr/local/tomcat/webapps/share/themes/yellowTheme/images/app-logo.png
 
 
 COPY branding/messages/login.properties /usr/local/tomcat/webapps/share/WEB-INF/classes/alfresco/messages/
