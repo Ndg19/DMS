@@ -1,0 +1,17 @@
+{{- $publicUrl := include "dms-chart.publicUrl" . -}}
+DMS (Alfresco Content Services Community) has been deployed!
+
+Access URLs (based on public.* values):
+  - Alfresco Repository : {{ $publicUrl }}/alfresco
+{{- if .Values.share.enabled }}
+  - Alfresco Share      : {{ $publicUrl }}/share
+{{- end }}
+{{- if .Values.contentApp.enabled }}
+  - Content App         : {{ $publicUrl }}/content-app/
+{{- end }}
+{{- if .Values.controlCenter.enabled }}
+  - Control Center      : {{ $publicUrl }}/control-center/
+{{- end }}
+
+Check pod readiness (first boot may take 1-2 minutes while PostgreSQL initializes):
+  kubectl get pods -n {{ .Release.Namespace }} -w

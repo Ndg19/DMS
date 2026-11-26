@@ -1,0 +1,70 @@
+{{- if .Values.transformCoreAio.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "dms-chart.fullname" . }}-transform-core-aio
+  labels:
+    {{- include "dms-chart.labels" . | nindent 4 }}
+    app.kubernetes.io/component: transform-core-aio
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "dms-chart.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: transform-core-aio
+  template:
+    metadata:
+      labels:
+        {{- include "dms-chart.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: transform-core-aio
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: transform-core-aio
+          image: "{{ .Values.transformCoreAio.image.repository }}:{{ .Values.transformCoreAio.image.tag }}"
+          imagePullPolicy: {{ .Values.transformCoreAio.image.pullPolicy }}
+          env:
+            - name: JAVA_OPTS
+              value: "-XX:MinRAMPercentage=50 -XX:MaxRAMPercentage=80"
+          ports:
+            - name: http
+              containerPort: 8090
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 5
+          livenessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            initialDelaySeconds: 45
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            {{- toYaml .Values.transformCoreAio.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "dms-chart.fullname" . }}-transform-core-aio
+  labels:
+    {{- include "dms-chart.labels" . | nindent 4 }}
+    app.kubernetes.io/component: transform-core-aio
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: {{ .Values.transformCoreAio.service.port }}
+      targetPort: http
+  selector:
+    {{- include "dms-chart.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: transform-core-aio
+{{- end }}

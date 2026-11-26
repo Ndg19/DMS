@@ -1,0 +1,11 @@
+apiVersion: v2
+name: dms-chart
+description: Self-contained Helm chart for DMS (Alfresco Content Services Community) with custom Alfresco Repository and Share branding
+type: application
+version: 1.0.0
+appVersion: "25.3.0"
+keywords:
+  - alfresco
+  - dms
+  - share
+  - cms

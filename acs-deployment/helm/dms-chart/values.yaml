@@ -1,0 +1,210 @@
+# Default values for dms-chart.
+# This mirrors acs-deployment/docker-compose/community-compose.yaml for Kubernetes.
+
+nameOverride: ""
+fullnameOverride: ""
+
+# Optional imagePullSecrets for private registries
+imagePullSecrets: []
+# - name: regcred
+
+# Public URL settings (replaces .env PUBLIC_HOST / PUBLIC_PORT)
+public:
+  protocol: http
+  host: localhost
+  port: "8080"
+
+# Custom Alfresco Content Repository image (built from acs-deployment/docker-alfresco)
+alfresco:
+  replicaCount: 1
+  image:
+    repository: ndg12/dms-alfresco
+    tag: "25.3.0"
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 8080
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      cpu: "2"
+      memory: 2Gi
+  persistence:
+    enabled: true
+    accessMode: ReadWriteOnce
+    size: 20Gi
+    storageClass: ""
+  extraJavaOpts: ""
+
+# Custom Alfresco Share image (built from acs-deployment/docker-share)
+share:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: ndg12/dms-share
+    tag: "25.3.0"
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 8080
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+  extraJavaOpts: ""
+
+# PostgreSQL database
+postgres:
+  image:
+    repository: postgres
+    tag: "16.5"
+    pullPolicy: IfNotPresent
+  auth:
+    database: alfresco
+    username: alfresco
+    password: alfresco
+    # Optional existing secret containing POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB
+    existingSecret: ""
+  service:
+    port: 5432
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 512Mi
+  persistence:
+    enabled: true
+    accessMode: ReadWriteOnce
+    size: 10Gi
+    storageClass: ""
+
+# Alfresco Search Services (Solr6)
+solr6:
+  enabled: true
+  image:
+    repository: docker.io/alfresco/alfresco-search-services
+    tag: "2.0.17"
+    pullPolicy: IfNotPresent
+  sharedSecret: "secret"
+  existingSecret: ""
+  service:
+    port: 8983
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      cpu: "2"
+      memory: 2Gi
+  persistence:
+    enabled: true
+    accessMode: ReadWriteOnce
+    size: 10Gi
+    storageClass: ""
+
+# Apache ActiveMQ
+activemq:
+  enabled: true
+  image:
+    repository: alfresco/alfresco-activemq
+    tag: "5.18-jre17-rockylinux8"
+    pullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+
+# Alfresco Transform Core AIO
+transformCoreAio:
+  enabled: true
+  image:
+    repository: alfresco/alfresco-transform-core-aio
+    tag: "5.2.4"
+    pullPolicy: IfNotPresent
+  service:
+    port: 8090
+  resources:
+    requests:
+      cpu: 250m
+      memory: 768Mi
+    limits:
+      cpu: "2"
+      memory: 1536Mi
+
+# Alfresco Content App
+contentApp:
+  enabled: true
+  image:
+    repository: alfresco/alfresco-content-app
+    tag: "7.2.0"
+    pullPolicy: IfNotPresent
+  service:
+    port: 8080
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 128Mi
+
+# Alfresco Control Center
+controlCenter:
+  enabled: true
+  image:
+    repository: quay.io/alfresco/alfresco-control-center
+    tag: "10.2.0"
+    pullPolicy: IfNotPresent
+  service:
+    port: 8080
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 128Mi
+
+# Optional built-in Nginx reverse proxy (useful when no Ingress controller is installed
+# and you want a single NodePort/LoadBalancer entrypoint like Docker Compose port 8080)
+proxy:
+  enabled: false
+  image:
+    repository: nginx
+    tag: "1.27-alpine"
+    pullPolicy: IfNotPresent
+  service:
+    type: NodePort
+    port: 8080
+    nodePort: 30080
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 128Mi
+
+# Standard Kubernetes Ingress (recommended when ingress-nginx is installed)
+ingress:
+  enabled: true
+  className: "nginx"
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "5120m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "1200"
+  hosts:
+    - host: dms.local
+  tls: []
+  # - secretName: dms-tls
+  #   hosts:
+  #     - dms.local

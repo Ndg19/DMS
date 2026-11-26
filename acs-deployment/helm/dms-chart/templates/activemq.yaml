@@ -1,0 +1,80 @@
+{{- if .Values.activemq.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "dms-chart.fullname" . }}-activemq
+  labels:
+    {{- include "dms-chart.labels" . | nindent 4 }}
+    app.kubernetes.io/component: activemq
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "dms-chart.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: activemq
+  template:
+    metadata:
+      labels:
+        {{- include "dms-chart.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: activemq
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: activemq
+          image: "{{ .Values.activemq.image.repository }}:{{ .Values.activemq.image.tag }}"
+          imagePullPolicy: {{ .Values.activemq.image.pullPolicy }}
+          ports:
+            - name: web
+              containerPort: 8161
+            - name: amqp
+              containerPort: 5672
+            - name: openwire
+              containerPort: 61616
+            - name: stomp
+              containerPort: 61613
+          readinessProbe:
+            tcpSocket:
+              port: openwire
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 6
+          livenessProbe:
+            tcpSocket:
+              port: openwire
+            initialDelaySeconds: 30
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 5
+          resources:
+            {{- toYaml .Values.activemq.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "dms-chart.fullname" . }}-activemq
+  labels:
+    {{- include "dms-chart.labels" . | nindent 4 }}
+    app.kubernetes.io/component: activemq
+spec:
+  type: ClusterIP
+  ports:
+    - name: web
+      port: 8161
+      targetPort: web
+    - name: amqp
+      port: 5672
+      targetPort: amqp
+    - name: openwire
+      port: 61616
+      targetPort: openwire
+    - name: stomp
+      port: 61613
+      targetPort: stomp
+  selector:
+    {{- include "dms-chart.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: activemq
+{{- end }}

@@ -1,0 +1,117 @@
+{{- if .Values.solr6.enabled }}
+{{- if .Values.solr6.persistence.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "dms-chart.fullname" . }}-solr6-pvc
+  labels:
+    {{- include "dms-chart.labels" . | nindent 4 }}
+    app.kubernetes.io/component: solr6
+spec:
+  accessModes:
+    - {{ .Values.solr6.persistence.accessMode }}
+  {{- if .Values.solr6.persistence.storageClass }}
+  storageClassName: {{ .Values.solr6.persistence.storageClass | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.solr6.persistence.size }}
+---
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "dms-chart.fullname" . }}-solr6
+  labels:
+    {{- include "dms-chart.labels" . | nindent 4 }}
+    app.kubernetes.io/component: solr6
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "dms-chart.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: solr6
+  template:
+    metadata:
+      labels:
+        {{- include "dms-chart.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: solr6
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: solr6
+          image: "{{ .Values.solr6.image.repository }}:{{ .Values.solr6.image.tag }}"
+          imagePullPolicy: {{ .Values.solr6.image.pullPolicy }}
+          env:
+            - name: SOLR_ALFRESCO_HOST
+              value: {{ include "dms-chart.fullname" . }}-alfresco
+            - name: SOLR_ALFRESCO_PORT
+              value: {{ .Values.alfresco.service.port | quote }}
+            - name: SOLR_SOLR_HOST
+              value: {{ include "dms-chart.fullname" . }}-solr6
+            - name: SOLR_SOLR_PORT
+              value: {{ .Values.solr6.service.port | quote }}
+            - name: SOLR_CREATE_ALFRESCO_DEFAULTS
+              value: "alfresco,archive"
+            - name: ALFRESCO_SECURE_COMMS
+              value: "secret"
+            - name: SOLR_SHARED_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "dms-chart.solrSecretName" . }}
+                  key: SOLR_SHARED_SECRET
+            - name: JAVA_TOOL_OPTIONS
+              value: "-Dalfresco.secureComms.secret=$(SOLR_SHARED_SECRET)"
+          ports:
+            - name: solr
+              containerPort: 8983
+          readinessProbe:
+            tcpSocket:
+              port: solr
+            initialDelaySeconds: 20
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 6
+          livenessProbe:
+            tcpSocket:
+              port: solr
+            initialDelaySeconds: 60
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 5
+          resources:
+            {{- toYaml .Values.solr6.resources | nindent 12 }}
+          volumeMounts:
+            - name: solr-data
+              mountPath: /opt/alfresco-search-services/data
+      volumes:
+        - name: solr-data
+          {{- if .Values.solr6.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ include "dms-chart.fullname" . }}-solr6-pvc
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "dms-chart.fullname" . }}-solr6
+  labels:
+    {{- include "dms-chart.labels" . | nindent 4 }}
+    app.kubernetes.io/component: solr6
+spec:
+  type: ClusterIP
+  ports:
+    - name: solr
+      port: {{ .Values.solr6.service.port }}
+      targetPort: solr
+  selector:
+    {{- include "dms-chart.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: solr6
+{{- end }}

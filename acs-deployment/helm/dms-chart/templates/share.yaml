@@ -1,0 +1,100 @@
+{{- if .Values.share.enabled }}
+{{- $fullname := include "dms-chart.fullname" . -}}
+{{- $publicUrl := include "dms-chart.publicUrl" . -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $fullname }}-share
+  labels:
+    {{- include "dms-chart.labels" . | nindent 4 }}
+    app.kubernetes.io/component: share
+spec:
+  replicas: {{ .Values.share.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "dms-chart.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: share
+  template:
+    metadata:
+      labels:
+        {{- include "dms-chart.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: share
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: share
+          image: "{{ .Values.share.image.repository }}:{{ .Values.share.image.tag }}"
+          imagePullPolicy: {{ .Values.share.image.pullPolicy }}
+          env:
+            # Used by entrypoint.sh (envsubst) on share-config-custom.xml.template
+            - name: PUBLIC_HOST
+              value: {{ .Values.public.host | quote }}
+            - name: PUBLIC_PORT
+              value: {{ .Values.public.port | quote }}
+            - name: CSRF_FILTER_ORIGIN
+              value: {{ $publicUrl | quote }}
+            - name: CSRF_FILTER_REFERER
+              value: {{ printf "%s/share/.*" $publicUrl | quote }}
+            - name: REPO_HOST
+              value: {{ printf "%s-alfresco" $fullname | quote }}
+            - name: REPO_PORT
+              value: {{ .Values.alfresco.service.port | quote }}
+            - name: JAVA_OPTS
+              value: >-
+                -XX:MinRAMPercentage=50
+                -XX:MaxRAMPercentage=80
+                -Dalfresco.host={{ $fullname }}-alfresco
+                -Dalfresco.port={{ .Values.alfresco.service.port }}
+                -Dalfresco.context=alfresco
+                -Dalfresco.protocol=http
+                {{- if .Values.share.extraJavaOpts }}
+                {{ .Values.share.extraJavaOpts }}
+                {{- end }}
+          ports:
+            - name: http
+              containerPort: 8080
+          startupProbe:
+            httpGet:
+              path: /share
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 24
+          readinessProbe:
+            httpGet:
+              path: /share
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /share
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            {{- toYaml .Values.share.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $fullname }}-share
+  labels:
+    {{- include "dms-chart.labels" . | nindent 4 }}
+    app.kubernetes.io/component: share
+spec:
+  type: {{ .Values.share.service.type }}
+  ports:
+    - name: http
+      port: {{ .Values.share.service.port }}
+      targetPort: http
+  selector:
+    {{- include "dms-chart.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: share
+{{- end }}

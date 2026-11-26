@@ -1,0 +1,173 @@
+{{- $fullname := include "dms-chart.fullname" . -}}
+{{- $publicUrl := include "dms-chart.publicUrl" . -}}
+{{- if .Values.alfresco.persistence.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $fullname }}-alfresco-pvc
+  labels:
+    {{- include "dms-chart.labels" . | nindent 4 }}
+    app.kubernetes.io/component: alfresco
+spec:
+  accessModes:
+    - {{ .Values.alfresco.persistence.accessMode }}
+  {{- if .Values.alfresco.persistence.storageClass }}
+  storageClassName: {{ .Values.alfresco.persistence.storageClass | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.alfresco.persistence.size }}
+---
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $fullname }}-alfresco
+  labels:
+    {{- include "dms-chart.labels" . | nindent 4 }}
+    app.kubernetes.io/component: alfresco
+spec:
+  replicas: {{ .Values.alfresco.replicaCount }}
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "dms-chart.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: alfresco
+  template:
+    metadata:
+      labels:
+        {{- include "dms-chart.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: alfresco
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: alfresco
+          image: "{{ .Values.alfresco.image.repository }}:{{ .Values.alfresco.image.tag }}"
+          imagePullPolicy: {{ .Values.alfresco.image.pullPolicy }}
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "dms-chart.postgresSecretName" . }}
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "dms-chart.postgresSecretName" . }}
+                  key: POSTGRES_PASSWORD
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "dms-chart.postgresSecretName" . }}
+                  key: POSTGRES_DB
+            {{- if .Values.solr6.enabled }}
+            - name: SOLR_SHARED_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "dms-chart.solrSecretName" . }}
+                  key: SOLR_SHARED_SECRET
+            {{- end }}
+            - name: JAVA_TOOL_OPTIONS
+              value: >-
+                -Dencryption.keystore.type=JCEKS
+                -Dencryption.cipherAlgorithm=DESede/CBC/PKCS5Padding
+                -Dencryption.keyAlgorithm=DESede
+                -Dencryption.keystore.location=/usr/local/tomcat/shared/classes/alfresco/extension/keystore/keystore
+                -Dmetadata-keystore.password=mp6yc0UD9e
+                -Dmetadata-keystore.aliases=metadata
+                -Dmetadata-keystore.metadata.password=oKIWzVdEdA
+                -Dmetadata-keystore.metadata.algorithm=DESede
+            - name: JAVA_OPTS
+              value: >-
+                -Ddb.driver=org.postgresql.Driver
+                -Ddb.username=$(POSTGRES_USER)
+                -Ddb.password=$(POSTGRES_PASSWORD)
+                -Ddb.url=jdbc:postgresql://{{ $fullname }}-postgres:{{ .Values.postgres.service.port }}/$(POSTGRES_DB)
+                {{- if .Values.solr6.enabled }}
+                -Dsolr.host={{ $fullname }}-solr6
+                -Dsolr.port={{ .Values.solr6.service.port }}
+                -Dsolr.http.connection.timeout=1000
+                -Dsolr.secureComms=secret
+                -Dsolr.sharedSecret=$(SOLR_SHARED_SECRET)
+                -Dsolr.base.url=/solr
+                -Dindex.subsystem.name=solr6
+                {{- else }}
+                -Dindex.subsystem.name=noindex
+                {{- end }}
+                -Dshare.host={{ .Values.public.host }}
+                -Dshare.port={{ .Values.public.port }}
+                -Dalfresco.host={{ .Values.public.host }}
+                -Dalfresco.port={{ .Values.public.port }}
+                -Dcsrf.filter.enabled=false
+                -Daos.baseUrlOverwrite={{ $publicUrl }}/alfresco/aos
+                {{- if .Values.activemq.enabled }}
+                -Dmessaging.broker.url="failover:(nio://{{ $fullname }}-activemq:61616)?timeout=3000&jms.useCompression=true"
+                {{- end }}
+                -Ddeployment.method=HELM
+                {{- if .Values.transformCoreAio.enabled }}
+                -DlocalTransform.core-aio.url=http://{{ $fullname }}-transform-core-aio:{{ .Values.transformCoreAio.service.port }}/
+                {{- end }}
+                -XX:MinRAMPercentage=50
+                -XX:MaxRAMPercentage=80
+                {{- if .Values.alfresco.extraJavaOpts }}
+                {{ .Values.alfresco.extraJavaOpts }}
+                {{- end }}
+          ports:
+            - name: http
+              containerPort: 8080
+          startupProbe:
+            httpGet:
+              path: /alfresco/api/-default-/public/alfresco/versions/1/probes/-ready-
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet:
+              path: /alfresco/api/-default-/public/alfresco/versions/1/probes/-ready-
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 5
+          livenessProbe:
+            httpGet:
+              path: /alfresco/api/-default-/public/alfresco/versions/1/probes/-live-
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+          resources:
+            {{- toYaml .Values.alfresco.resources | nindent 12 }}
+          volumeMounts:
+            - name: alfresco-data
+              mountPath: /usr/local/tomcat/alf_data
+      volumes:
+        - name: alfresco-data
+          {{- if .Values.alfresco.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ $fullname }}-alfresco-pvc
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $fullname }}-alfresco
+  labels:
+    {{- include "dms-chart.labels" . | nindent 4 }}
+    app.kubernetes.io/component: alfresco
+spec:
+  type: {{ .Values.alfresco.service.type }}
+  ports:
+    - name: http
+      port: {{ .Values.alfresco.service.port }}
+      targetPort: http
+  selector:
+    {{- include "dms-chart.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: alfresco
