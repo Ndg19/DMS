@@ -11,8 +11,8 @@ imagePullSecrets: []
 # Public URL settings (replaces .env PUBLIC_HOST / PUBLIC_PORT)
 public:
   protocol: http
-  host: localhost
-  port: "8080"
+  host: 196.191.44.252
+  port: "30080"
 
 # Custom Alfresco Content Repository image (built from acs-deployment/docker-alfresco)
 alfresco:
@@ -178,7 +178,7 @@ controlCenter:
 # Optional built-in Nginx reverse proxy (useful when no Ingress controller is installed
 # and you want a single NodePort/LoadBalancer entrypoint like Docker Compose port 8080)
 proxy:
-  enabled: false
+  enabled: true
   image:
     repository: nginx
     tag: "1.27-alpine"
@@ -197,7 +197,7 @@ proxy:
 
 # Standard Kubernetes Ingress (recommended when ingress-nginx is installed)
 ingress:
-  enabled: true
+  enabled: false
   className: "nginx"
   annotations:
     nginx.ingress.kubernetes.io/proxy-body-size: "5120m"
